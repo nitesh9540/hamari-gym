@@ -1237,13 +1237,39 @@ async function qrPage() {
 // SETTINGS
 // ===================================
 
-function settingsPage() {
+async function settingsPage() {
   layout(`
     <section class="panel">
       <h2>Gym Settings</h2>
       <p><b>Gym Name:</b> Hamari Gym - Gold Fitness</p>
       <p><b>1 Month Membership:</b> ₹500</p>
       <p><b>3 Months Membership:</b> ₹1,300</p>
+    </section>
+
+    <section class="panel">
+      <h2>Website QR Code</h2>
+      <p>Scan this QR to visit Hamari Gym website.</p>
+
+      <div id="websiteQRBox">
+        Generating Website QR...
+      </div>
+
+      <p>
+        <b>Website:</b>
+        https://hamari-gym.vercel.app/
+      </p>
+
+      <button class="primary" id="downloadWebsiteQR">
+        Download Website QR
+      </button>
+
+      <button class="primary" id="printWebsiteQR">
+        Print QR
+      </button>
+
+      <button class="primary" id="copyWebsiteLink">
+        Copy Website Link
+      </button>
     </section>
 
     <section class="panel">
@@ -1254,40 +1280,109 @@ function settingsPage() {
     </section>
   `)
 
+  const websiteURL = 'https://hamari-gym.vercel.app/';
+
+  let qrImage = '';
+
+  try {
+    qrImage = await QRCode.toDataURL(websiteURL, {
+      width: 300,
+      margin: 2
+    });
+
+    document.querySelector('#websiteQRBox').innerHTML = `
+      <div style="text-align:center;padding:20px">
+        <img
+          src="${qrImage}"
+          alt="Hamari Gym Website QR"
+          style="width:260px;max-width:100%;background:white;padding:10px;border-radius:10px"
+        >
+        <h3>HAMARI GYM WEBSITE</h3>
+      </div>
+    `;
+
+  } catch (error) {
+    document.querySelector('#websiteQRBox').textContent =
+      'QR Error: ' + error.message;
+  }
+
+  document.querySelector('#downloadWebsiteQR').onclick = () => {
+    if (!qrImage) return;
+
+    const a = document.createElement('a');
+    a.href = qrImage;
+    a.download = 'Hamari-Gym-Website-QR.png';
+    a.click();
+  };
+
+  document.querySelector('#printWebsiteQR').onclick = () => {
+    if (!qrImage) return;
+
+    const win = window.open('', '_blank');
+
+    if (!win) {
+      alert('Please allow pop-ups.');
+      return;
+    }
+
+    win.document.write(`
+      <html>
+        <head><title>Hamari Gym QR</title></head>
+        <body style="text-align:center;font-family:Arial;padding:30px">
+          <h1>HAMARI GYM - GOLD FITNESS</h1>
+          <img src="${qrImage}" style="width:300px">
+          <p>Scan to visit our website</p>
+          <p>${websiteURL}</p>
+        </body>
+      </html>
+    `);
+
+    win.document.close();
+    win.onload = () => win.print();
+  };
+
+  document.querySelector('#copyWebsiteLink').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(websiteURL);
+      alert('Website link copied!');
+    } catch {
+      alert('Please copy this link: ' + websiteURL);
+    }
+  };
+
   document.querySelector('#backup').onclick = () => {
     const blob = new Blob(
       [JSON.stringify({ members, payments }, null, 2)],
       { type: 'application/json' }
-    )
+    );
 
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'hamari-gym-backup.json'
-    a.click()
-
-    URL.revokeObjectURL(a.href)
-  }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hamari-gym-backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   document.querySelector('#clearData').onclick = async () => {
     if (!confirm('Are you sure? This will delete all cloud gym data.')) {
-      return
+      return;
     }
 
-    const oldMembers = members
-    const oldPayments = payments
+    const oldMembers = members;
+    const oldPayments = payments;
 
-    members = []
-    payments = []
+    members = [];
+    payments = [];
 
     try {
-      await saveData()
-      render()
+      await saveData();
+      render();
     } catch (error) {
-      members = oldMembers
-      payments = oldPayments
-      alert(error.message)
+      members = oldMembers;
+      payments = oldPayments;
+      alert(error.message);
     }
-  }
+  };
 }
 
 // ===================================
