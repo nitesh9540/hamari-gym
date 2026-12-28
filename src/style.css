@@ -1141,3 +1141,372 @@ tr:hover td {
     font-size: 22px;
   }
 }
+/* =================================
+   HAMARI GYM PUBLIC WEBSITE
+================================= */
+
+.public-site {
+  width: 100%;
+  min-height: 100vh;
+  background: #080808;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+.public-nav {
+  min-height: 80px;
+  padding: 15px 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #111;
+  border-bottom: 1px solid #292929;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.public-logo {
+  font-size: 27px;
+  font-weight: 900;
+  color: #ffc107;
+}
+
+.public-logo span {
+  color: white;
+}
+
+.public-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.public-links a {
+  color: #ddd;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: bold;
+  transition: .3s;
+}
+
+.public-links a:hover {
+  color: #ffc107;
+}
+
+.gold-btn {
+  display: inline-block;
+  padding: 14px 25px;
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(135deg,#ffc107,#ff9800);
+  color: #111;
+  text-decoration: none;
+  font-weight: 900;
+  cursor: pointer;
+  transition: .3s;
+}
+
+.gold-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px #ffc10740;
+}
+
+/* HERO */
+
+.public-hero {
+  min-height: 650px;
+  display: flex;
+  align-items: center;
+  padding: 80px 8%;
+  background:
+    linear-gradient(90deg,#080808f5,#080808a8,#08080870),
+    url("https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1800&q=85")
+    center/cover;
+}
+
+.public-hero-content {
+  max-width: 750px;
+  animation: publicAppear 1s ease;
+}
+
+.public-hero-content .tag {
+  color: #ffc107;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+
+.public-hero h1 {
+  font-size: clamp(42px,7vw,78px);
+  line-height: 1.08;
+  margin: 20px 0;
+  font-weight: 900;
+}
+
+.public-hero h1 span {
+  color: #ffc107;
+}
+
+.public-hero p {
+  color: #ccc;
+  font-size: 18px;
+  line-height: 1.7;
+  margin-bottom: 30px;
+}
+
+/* ABOUT */
+
+.public-about {
+  padding: 90px 8%;
+  background: #101010;
+  text-align: center;
+}
+
+.public-heading {
+  text-align: center;
+  margin-bottom: 45px;
+}
+
+.public-heading span {
+  color: #ffc107;
+  letter-spacing: 4px;
+  font-weight: bold;
+}
+
+.public-heading h2 {
+  font-size: clamp(30px,4vw,45px);
+  margin: 12px 0;
+}
+
+.public-heading p {
+  color: #aaa;
+  line-height: 1.7;
+}
+
+.about-text {
+  max-width: 850px;
+  margin: auto;
+  color: #bbb;
+  font-size: 17px;
+  line-height: 1.9;
+}
+
+/* FACILITIES */
+
+.facilities {
+  padding: 90px 8%;
+  background: #080808;
+}
+
+.facility-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 22px;
+}
+
+.facility-card {
+  padding: 35px 25px;
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 13px;
+  transition: .3s;
+}
+
+.facility-card:hover {
+  transform: translateY(-8px);
+  border-color: #ffc107;
+}
+
+.facility-card .icon {
+  font-size: 42px;
+}
+
+.facility-card h3 {
+  color: #ffc107;
+  font-size: 21px;
+}
+
+.facility-card p {
+  color: #aaa;
+  line-height: 1.7;
+}
+
+/* MEMBERSHIP PLANS */
+
+.plans {
+  padding: 90px 8%;
+  background: #111;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 25px;
+}
+
+.plan-card {
+  padding: 35px 25px;
+  text-align: center;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 15px;
+  transition: .3s;
+}
+
+.plan-card:hover {
+  transform: translateY(-8px);
+  border-color: #ffc107;
+}
+
+.plan-card h3 {
+  color: white;
+  font-size: 23px;
+}
+
+.plan-card h2 {
+  color: #ffc107;
+  font-size: 38px;
+}
+
+.plan-card p {
+  color: #aaa;
+}
+
+.featured-plan {
+  border: 2px solid #ffc107;
+  box-shadow: 0 0 30px #ffc10715;
+}
+
+/* CONTACT */
+
+.contact-section {
+  padding: 90px 8%;
+  text-align: center;
+  background: #080808;
+}
+
+.contact-section h2 {
+  font-size: 40px;
+}
+
+.contact-section p {
+  color: #aaa;
+  line-height: 1.8;
+}
+
+/* FOOTER */
+
+.public-footer {
+  padding: 30px 8%;
+  background: #111;
+  border-top: 1px solid #292929;
+  text-align: center;
+  color: #888;
+}
+
+.public-footer span {
+  color: #ffc107;
+}
+
+/* ANIMATION */
+
+@keyframes publicAppear {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* MOBILE PUBLIC WEBSITE */
+
+@media(max-width:750px) {
+
+  .public-nav {
+    padding: 15px 5%;
+    flex-wrap: wrap;
+  }
+
+  .public-links {
+    width: 100%;
+    overflow-x: auto;
+    gap: 20px;
+    padding: 10px 0;
+  }
+
+  .public-links a {
+    white-space: nowrap;
+  }
+
+  .public-hero {
+    min-height: 550px;
+    padding: 65px 7%;
+  }
+
+  .public-hero h1 {
+    font-size: 43px;
+  }
+
+  .public-hero p {
+    font-size: 15px;
+  }
+
+  .facility-grid,
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .public-about,
+  .facilities,
+  .plans,
+  .contact-section {
+    padding: 60px 6%;
+  }
+}
+
+/* DASHBOARD MOBILE SIDEBAR FIX */
+
+@media(max-width:750px) {
+
+  #app {
+    display: block !important;
+  }
+
+  #app .sidebar {
+    position: relative !important;
+    top: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 15px !important;
+  }
+
+  #app .sidebar .nav {
+    min-height: 48px !important;
+  }
+
+  #app .main {
+    width: 100%;
+    padding: 14px !important;
+  }
+}
+
+/* LOADING */
+
+.loading-screen {
+  width: 100%;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #080808;
+  color: #ffc107;
+  font-size: 22px;
+  font-weight: bold;
+}

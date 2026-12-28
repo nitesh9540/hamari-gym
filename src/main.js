@@ -1,33 +1,134 @@
 import './style.css'
 import QRCode from 'qrcode'
 import * as XLSX from 'xlsx'
-import { auth, authReady } from './firebase.js'
-import { renderAuth } from './auth.js'
-import { onAuthStateChanged, signOut } from 'firebase/auth'
 
-let members = JSON.parse(localStorage.getItem('gymMembers') || '[]')
-let payments = JSON.parse(localStorage.getItem('gymPayments') || '[]')
+import { auth, authReady, db } from './firebase.js'
+import { renderAuth } from './auth.js'
+
+import {
+  onAuthStateChanged,
+  signOut
+} from 'firebase/auth'
+
+import {
+  doc,
+  getDoc,
+  setDoc
+} from 'firebase/firestore'
+
+// ===================================
+// APP STATE
+// ===================================
+
+let members = []
+let payments = []
+
 let page = 'Dashboard'
+let currentUser = null
+let authChecked = false
+let dataLoaded = false
+let saving = false
 
 const app = document.querySelector('#app')
 
-let currentUser = null
-let authChecked = false
+// ===================================
+// FIREBASE DATA REFERENCE
+// ===================================
 
-function saveData() {
-  localStorage.setItem('gymMembers', JSON.stringify(members))
-  localStorage.setItem('gymPayments', JSON.stringify(payments))
+function userDataRef() {
+  if (!currentUser) {
+    throw new Error('Please login first.')
+  }
+
+  return doc(db, 'users', currentUser.uid, 'gymData', 'main')
 }
+
+// ===================================
+// FIRESTORE LOAD
+// ===================================
+
+async function loadData() {
+  if (!currentUser) return
+
+  const snapshot = await getDoc(userDataRef())
+
+  if (snapshot.exists()) {
+    const data = snapshot.data()
+
+    members = Array.isArray(data.members) ? data.members : []
+    payments = Array.isArray(data.payments) ? data.payments : []
+
+  } else {
+    const oldMembers = JSON.parse(
+      localStorage.getItem('gymMembers') || '[]'
+    )
+
+    const oldPayments = JSON.parse(
+      localStorage.getItem('gymPayments') || '[]'
+    )
+
+    members = oldMembers
+    payments = oldPayments
+
+    await setDoc(userDataRef(), {
+      members,
+      payments,
+      updatedAt: new Date().toISOString()
+    })
+  }
+
+  dataLoaded = true
+}
+
+// ===================================
+// FIRESTORE SAVE
+// ===================================
+
+async function saveData() {
+  if (!currentUser) {
+    throw new Error('Please login first.')
+  }
+
+  if (saving) {
+    throw new Error('Please wait. Previous save is running.')
+  }
+
+  saving = true
+
+  try {
+    await setDoc(userDataRef(), {
+      members,
+      payments,
+      updatedAt: new Date().toISOString()
+    })
+
+    localStorage.setItem('gymMembers', JSON.stringify(members))
+    localStorage.setItem('gymPayments', JSON.stringify(payments))
+
+  } finally {
+    saving = false
+  }
+}
+
+// ===================================
+// HELPERS
+// ===================================
 
 function today() {
   const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString().slice(0, 10)
+
+  return new Date(
+    d.getTime() - d.getTimezoneOffset() * 60000
+  ).toISOString().slice(0, 10)
 }
 
 function expiryDate(plan, joining = today()) {
   const date = new Date(`${joining}T12:00:00`)
-  date.setMonth(date.getMonth() + (Number(plan) === 500 ? 1 : 3))
+
+  date.setMonth(
+    date.getMonth() + (Number(plan) === 500 ? 1 : 3)
+  )
+
   return date.toISOString().slice(0, 10)
 }
 
@@ -56,17 +157,291 @@ function paidAmount(member) {
 }
 
 function balanceAmount(member) {
-  return Math.max(0, Number(member.fee || 0) - paidAmount(member))
+  return Math.max(
+    0,
+    Number(member.fee || 0) - paidAmount(member)
+  )
 }
 
 function feeStatus(member) {
   if (balanceAmount(member) === 0) return 'Paid'
+
   return paidAmount(member) > 0 ? 'Partial' : 'Pending'
 }
 
 function pendingMembers() {
   return members.filter(m => balanceAmount(m) > 0)
 }
+
+// ===================================
+// PUBLIC WEBSITE
+// ===================================
+
+function publicWebsite() {
+  app.innerHTML = `
+    <div class="public-site">
+
+      <!-- NAVBAR -->
+
+      <nav class="public-nav">
+
+        <a href="#" class="public-logo">
+          HAMARI <span>GYM</span>
+        </a>
+
+        <div class="public-links">
+          <a href="#home">Home</a>
+          <a href="#about">About</a>
+          <a href="#facilities">Facilities</a>
+          <a href="#plans">Plans</a>
+          <a href="#contact">Contact</a>
+        </div>
+
+        <button class="gold-btn" id="adminLogin">
+          Admin Login
+        </button>
+
+      </nav>
+
+      <!-- HERO -->
+
+      <section class="public-hero" id="home">
+
+        <div class="public-hero-content">
+
+          <p class="tag">WELCOME TO HAMARI GYM</p>
+
+          <h1>
+            BUILD YOUR<br>
+            <span>STRONGER</span><br>
+            FUTURE
+          </h1>
+
+          <p>
+            Strong Body • Strong Mind • Strong Life
+            <br>
+            Start your fitness journey with Hamari Gym.
+          </p>
+
+          <a href="#plans" class="gold-btn">
+            EXPLORE MEMBERSHIP
+          </a>
+
+        </div>
+
+      </section>
+
+      <!-- ABOUT -->
+
+      <section class="public-about" id="about">
+
+        <div class="public-heading">
+          <span>WHO WE ARE</span>
+          <h2>ABOUT HAMARI GYM</h2>
+          <p>
+            Your fitness journey starts here.
+          </p>
+        </div>
+
+        <div class="about-text">
+          Hamari Gym is focused on helping people build
+          strength, improve fitness and develop healthy
+          habits. Our goal is to provide a welcoming
+          environment where members can work towards
+          their fitness goals.
+        </div>
+
+      </section>
+
+      <!-- FACILITIES -->
+
+      <section class="facilities" id="facilities">
+
+        <div class="public-heading">
+          <span>WHAT WE OFFER</span>
+          <h2>OUR FACILITIES</h2>
+          <p>
+            Everything you need for your fitness journey.
+          </p>
+        </div>
+
+        <div class="facility-grid">
+
+          <div class="facility-card">
+            <div class="icon">🏋️</div>
+            <h3>Strength Training</h3>
+            <p>
+              Build strength with a variety of
+              gym training equipment.
+            </p>
+          </div>
+
+          <div class="facility-card">
+            <div class="icon">💪</div>
+            <h3>Fitness Training</h3>
+            <p>
+              Work on your fitness with regular
+              training sessions.
+            </p>
+          </div>
+
+          <div class="facility-card">
+            <div class="icon">🏃</div>
+            <h3>Cardio Training</h3>
+            <p>
+              Include cardio activities in your
+              fitness routine.
+            </p>
+          </div>
+
+          <div class="facility-card">
+            <div class="icon">🔥</div>
+            <h3>Workout Space</h3>
+            <p>
+              A dedicated space to focus on
+              your daily workout.
+            </p>
+          </div>
+
+          <div class="facility-card">
+            <div class="icon">🎯</div>
+            <h3>Fitness Goals</h3>
+            <p>
+              Stay consistent and work towards
+              your personal goals.
+            </p>
+          </div>
+
+          <div class="facility-card">
+            <div class="icon">🤝</div>
+            <h3>Supportive Environment</h3>
+            <p>
+              Enjoy a positive and welcoming
+              fitness environment.
+            </p>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- PLANS -->
+
+      <section class="plans" id="plans">
+
+        <div class="public-heading">
+          <span>MEMBERSHIP</span>
+          <h2>OUR MEMBERSHIP PLANS</h2>
+          <p>
+            Choose a membership plan to get started.
+          </p>
+        </div>
+
+        <div class="plan-grid">
+
+          <div class="plan-card">
+
+            <h3>1 MONTH</h3>
+
+            <h2>₹500</h2>
+
+            <p>One Month Membership</p>
+
+            <p>Gym Access</p>
+
+            <a href="#contact" class="gold-btn">
+              JOIN NOW
+            </a>
+
+          </div>
+
+          <div class="plan-card featured-plan">
+
+            <h3>3 MONTHS</h3>
+
+            <h2>₹1300</h2>
+
+            <p>Three Months Membership</p>
+
+            <p>Gym Access</p>
+
+            <a href="#contact" class="gold-btn">
+              JOIN NOW
+            </a>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- CONTACT -->
+
+      <section class="contact-section" id="contact">
+
+        <div class="public-heading">
+          <span>GET IN TOUCH</span>
+          <h2>START YOUR FITNESS JOURNEY</h2>
+        </div>
+
+        <p>
+          Want to join Hamari Gym?
+          <br>
+          Contact the gym staff for membership information.
+        </p>
+
+        <button class="gold-btn" id="contactAdmin">
+          ADMIN LOGIN
+        </button>
+
+      </section>
+
+      <!-- FOOTER -->
+
+      <footer class="public-footer">
+
+        <h3>
+          HAMARI <span>GYM</span>
+        </h3>
+
+        <p>
+          Strong Body • Strong Mind • Strong Life
+        </p>
+
+        <p>
+          © ${new Date().getFullYear()} Hamari Gym.
+          All Rights Reserved.
+        </p>
+
+      </footer>
+
+    </div>
+  `
+
+  document.querySelector('#adminLogin').onclick = () => {
+    location.hash = 'admin'
+  }
+
+  document.querySelector('#contactAdmin').onclick = () => {
+    location.hash = 'admin'
+  }
+
+  // Smooth scrolling for website sections
+  document.querySelectorAll('.public-links a').forEach(link => {
+    link.addEventListener('click', event => {
+      const target = document.querySelector(link.getAttribute('href'))
+
+      if (target) {
+        event.preventDefault()
+        target.scrollIntoView({ behavior: 'smooth' })
+      }
+    })
+  })
+}
+
+// ===================================
+// ICONS
+// ===================================
 
 const icons = {
   dashboard: '▦',
@@ -75,13 +450,7 @@ const icons = {
   pending: '◷',
   reports: '▤',
   qr: '▦',
-  settings: '⚙',
-  shield: '⬡',
-  users: '♟',
-  active: '✓',
-  expired: '◷',
-  collection: '₹',
-  add: '+'
+  settings: '⚙'
 }
 
 function navIcon(item) {
@@ -98,9 +467,9 @@ function navIcon(item) {
   return map[item] || '•'
 }
 
-// ===============================
+// ===================================
 // MAIN LAYOUT
-// ===============================
+// ===================================
 
 function layout(content) {
   const menu = [
@@ -169,7 +538,6 @@ function layout(content) {
     </main>
   `
 
-  // Navigation
   document.querySelectorAll('[data-page]').forEach(button => {
     button.addEventListener('click', () => {
       page = button.dataset.page
@@ -177,18 +545,17 @@ function layout(content) {
     })
   })
 
-  // Logout
-  const logoutBtn = document.querySelector('#logoutBtn')
-
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', async () => {
+  document.querySelector('#logoutBtn').addEventListener(
+    'click',
+    async () => {
       try {
         await signOut(auth)
+        location.hash = ''
       } catch (error) {
         alert(error.message)
       }
-    })
-  }
+    }
+  )
 }
 
 function statCard(icon, title, value) {
@@ -203,9 +570,9 @@ function statCard(icon, title, value) {
   `
 }
 
-// ===============================
+// ===================================
 // DASHBOARD
-// ===============================
+// ===================================
 
 function dashboard() {
   const active = activeMembers().length
@@ -224,7 +591,7 @@ function dashboard() {
     </section>
 
     <section class="panel">
-      <h2><span class="heading-icon">+</span> Quick Member Registration</h2>
+      <h2>Quick Member Registration</h2>
       ${memberForm()}
     </section>
 
@@ -233,6 +600,7 @@ function dashboard() {
         <h2>Recent Members</h2>
         <button class="view-all" id="viewMembers">View All</button>
       </div>
+
       ${memberTable(members.slice(-5).reverse())}
     </section>
 
@@ -245,15 +613,15 @@ function dashboard() {
   attachMemberForm()
   attachMemberActions()
 
-  document.querySelector('#viewMembers').addEventListener('click', () => {
+  document.querySelector('#viewMembers').onclick = () => {
     page = 'Members'
     render()
-  })
+  }
 }
 
-// ===============================
+// ===================================
 // MEMBER FORM
-// ===============================
+// ===================================
 
 function memberForm(member = null) {
   const alreadyPaid = member ? paidAmount(member) : 0
@@ -287,9 +655,8 @@ function memberForm(member = null) {
         type="number"
         min="${alreadyPaid}"
         max="${member?.fee || 1300}"
-        step="1"
-        placeholder="Paid Amount (₹)"
         value="${alreadyPaid}"
+        placeholder="Paid Amount"
         required>
 
       <input name="joining"
@@ -302,10 +669,6 @@ function memberForm(member = null) {
       </button>
 
     </form>
-
-    <p class="muted">
-      Paid amount enter karo. Baaki fees automatically calculate hogi.
-    </p>
   `
 }
 
@@ -314,80 +677,90 @@ function attachMemberForm(editId = null) {
 
   if (!form) return
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault()
 
-    const data = new FormData(form)
+    const button = form.querySelector('button[type="submit"]')
+    button.disabled = true
 
-    const fee = Number(data.get('plan'))
-    const paid = Number(data.get('paid'))
-    const joining = data.get('joining')
+    try {
+      const data = new FormData(form)
 
-    if (![500, 1300].includes(fee)) {
-      return alert('Please select a valid membership plan.')
+      const fee = Number(data.get('plan'))
+      const paid = Number(data.get('paid'))
+      const joining = data.get('joining')
+
+      if (![500, 1300].includes(fee)) {
+        throw new Error('Invalid membership plan.')
+      }
+
+      if (!Number.isFinite(paid) || paid < 0 || paid > fee) {
+        throw new Error('Paid amount must be between ₹0 and plan fee.')
+      }
+
+      const oldMember = editId
+        ? members.find(m => Number(m.id) === Number(editId))
+        : null
+
+      if (editId && !oldMember) {
+        throw new Error('Member not found.')
+      }
+
+      const existingPaid = oldMember ? paidAmount(oldMember) : 0
+
+      if (editId && paid < existingPaid) {
+        throw new Error('Already recorded payment ko kam nahi kar sakte.')
+      }
+
+      const record = {
+        id: editId ? Number(editId) : Date.now(),
+        name: data.get('name').trim(),
+        phone: data.get('phone').trim(),
+        fee,
+        joining,
+        expiry: expiryDate(fee, joining)
+      }
+
+      if (editId) {
+        members = members.map(m =>
+          Number(m.id) === Number(editId) ? record : m
+        )
+      } else {
+        members.push(record)
+      }
+
+      const extraPayment = paid - existingPaid
+
+      if (extraPayment > 0) {
+        payments.push({
+          id: Date.now(),
+          memberId: record.id,
+          name: record.name,
+          amount: extraPayment,
+          date: joining,
+          note: 'Membership Registration'
+        })
+      }
+
+      await saveData()
+
+      alert('Member saved successfully!')
+
+      if (editId) page = 'Members'
+
+      render()
+
+    } catch (error) {
+      alert('Save error: ' + error.message)
+    } finally {
+      button.disabled = false
     }
-
-    if (!Number.isFinite(paid) || paid < 0 || paid > fee) {
-      return alert('Paid amount must be between ₹0 and plan fee.')
-    }
-
-    const oldMember = editId
-      ? members.find(m => Number(m.id) === Number(editId))
-      : null
-
-    if (editId && !oldMember) {
-      return alert('Member not found.')
-    }
-
-    const existingPaid = oldMember ? paidAmount(oldMember) : 0
-
-    if (editId && paid < existingPaid) {
-      return alert('Already recorded payment ko kam nahi kar sakte.')
-    }
-
-    const record = {
-      id: editId ? Number(editId) : Date.now(),
-      name: data.get('name').trim(),
-      phone: data.get('phone').trim(),
-      fee,
-      joining,
-      expiry: expiryDate(fee, joining)
-    }
-
-    if (editId) {
-      members = members.map(m =>
-        Number(m.id) === Number(editId) ? record : m
-      )
-    } else {
-      members.push(record)
-    }
-
-    const extraPayment = paid - existingPaid
-
-    if (extraPayment > 0) {
-      payments.push({
-        id: Date.now(),
-        memberId: record.id,
-        name: record.name,
-        amount: extraPayment,
-        date: joining,
-        note: 'Membership Registration'
-      })
-    }
-
-    saveData()
-
-    alert('Member saved successfully!')
-
-    if (editId) page = 'Members'
-
-    render()
   })
 }
 
-// ===============================
+// ===================================
 // MEMBER TABLE
-// ===============================
+// ===================================
 
 function memberTable(list) {
   if (!list.length) {
@@ -397,7 +770,6 @@ function memberTable(list) {
   return `
     <div class="table-wrap">
       <table>
-
         <thead>
           <tr>
             <th>Name</th>
@@ -435,18 +807,12 @@ function memberTable(list) {
               </td>
 
               <td>
-                <button class="small" data-edit="${m.id}">
-                  Edit
-                </button>
-
-                <button class="small danger" data-delete="${m.id}">
-                  Delete
-                </button>
+                <button class="small" data-edit="${m.id}">Edit</button>
+                <button class="small danger" data-delete="${m.id}">Delete</button>
               </td>
             </tr>
           `).join('')}
         </tbody>
-
       </table>
     </div>
   `
@@ -454,21 +820,36 @@ function memberTable(list) {
 
 function attachMemberActions() {
   document.querySelectorAll('[data-delete]').forEach(button => {
-    button.addEventListener('click', () => {
+    button.onclick = async () => {
       const id = Number(button.dataset.delete)
 
       if (!confirm('Delete this member and payment history?')) return
 
-      members = members.filter(m => Number(m.id) !== id)
-      payments = payments.filter(p => Number(p.memberId) !== id)
+      try {
+        const oldMembers = members
+        const oldPayments = payments
 
-      saveData()
-      render()
-    })
+        members = members.filter(m => Number(m.id) !== id)
+        payments = payments.filter(p => Number(p.memberId) !== id)
+
+        try {
+          await saveData()
+        } catch (error) {
+          members = oldMembers
+          payments = oldPayments
+          throw error
+        }
+
+        render()
+
+      } catch (error) {
+        alert(error.message)
+      }
+    }
   })
 
   document.querySelectorAll('[data-edit]').forEach(button => {
-    button.addEventListener('click', () => {
+    button.onclick = () => {
       const id = Number(button.dataset.edit)
 
       const member = members.find(m => Number(m.id) === id)
@@ -485,13 +866,13 @@ function attachMemberActions() {
       `)
 
       attachMemberForm(id)
-    })
+    }
   })
 }
 
-// ===============================
+// ===================================
 // EXPIRY ALERTS
-// ===============================
+// ===================================
 
 function expiryAlerts() {
   const soon = members.filter(m => {
@@ -514,9 +895,9 @@ function expiryAlerts() {
   `).join('')
 }
 
-// ===============================
+// ===================================
 // MEMBERS PAGE
-// ===============================
+// ===================================
 
 function membersPage() {
   layout(`
@@ -548,16 +929,15 @@ function membersPage() {
       String(m.phone).includes(q)
     )
 
-    document.querySelector('#memberList').innerHTML =
-      memberTable(filtered)
+    document.querySelector('#memberList').innerHTML = memberTable(filtered)
 
     attachMemberActions()
   })
 }
 
-// ===============================
+// ===================================
 // PAYMENT TABLE
-// ===============================
+// ===================================
 
 function paymentTable() {
   if (!payments.length) {
@@ -567,7 +947,6 @@ function paymentTable() {
   return `
     <div class="table-wrap">
       <table>
-
         <thead>
           <tr>
             <th>Date</th>
@@ -585,24 +964,20 @@ function paymentTable() {
               <td>${escapeHTML(p.name)}</td>
               <td>${money(p.amount)}</td>
               <td>${escapeHTML(p.note || '-')}</td>
-
               <td>
-                <button class="small" data-receipt="${p.id}">
-                  Print
-                </button>
+                <button class="small" data-receipt="${p.id}">Print</button>
               </td>
             </tr>
           `).join('')}
         </tbody>
-
       </table>
     </div>
   `
 }
 
-// ===============================
+// ===================================
 // PAYMENTS PAGE
-// ===============================
+// ===================================
 
 function paymentsPage() {
   layout(`
@@ -610,7 +985,6 @@ function paymentsPage() {
       <h2>Record New Payment</h2>
 
       <form id="paymentForm" class="form-grid">
-
         <select name="member" required>
           <option value="">Select Member</option>
 
@@ -634,10 +1008,7 @@ function paymentsPage() {
 
         <input name="note" placeholder="Payment Note">
 
-        <button class="primary" type="submit">
-          Save Payment
-        </button>
-
+        <button class="primary" type="submit">Save Payment</button>
       </form>
     </section>
 
@@ -647,54 +1018,60 @@ function paymentsPage() {
     </section>
   `)
 
-  document.querySelector('#paymentForm').addEventListener('submit', e => {
+  document.querySelector('#paymentForm').addEventListener('submit', async e => {
     e.preventDefault()
 
-    const data = new FormData(e.target)
+    const form = e.target
+    const button = form.querySelector('button[type="submit"]')
+    button.disabled = true
 
-    const member = members.find(m =>
-      Number(m.id) === Number(data.get('member'))
-    )
+    try {
+      const data = new FormData(form)
 
-    if (!member) {
-      return alert('Please select a member.')
+      const member = members.find(m =>
+        Number(m.id) === Number(data.get('member'))
+      )
+
+      if (!member) throw new Error('Please select a member.')
+
+      const amount = Number(data.get('amount'))
+      const due = balanceAmount(member)
+
+      if (amount <= 0 || !Number.isFinite(amount)) {
+        throw new Error('Enter a valid payment amount.')
+      }
+
+      if (due === 0) throw new Error('Fees already fully paid.')
+
+      if (amount > due) {
+        throw new Error(`Pending fees are ${money(due)}.`)
+      }
+
+      payments.push({
+        id: Date.now(),
+        memberId: member.id,
+        name: member.name,
+        amount,
+        date: data.get('date'),
+        note: data.get('note')
+      })
+
+      await saveData()
+
+      alert('Payment saved successfully!')
+      render()
+
+    } catch (error) {
+      alert('Payment error: ' + error.message)
+    } finally {
+      button.disabled = false
     }
-
-    const amount = Number(data.get('amount'))
-    const due = balanceAmount(member)
-
-    if (amount <= 0 || !Number.isFinite(amount)) {
-      return alert('Enter a valid payment amount.')
-    }
-
-    if (due === 0) {
-      return alert('Fees already fully paid.')
-    }
-
-    if (amount > due) {
-      return alert(`Pending fees are ${money(due)}.`)
-    }
-
-    payments.push({
-      id: Date.now(),
-      memberId: member.id,
-      name: member.name,
-      amount,
-      date: data.get('date'),
-      note: data.get('note')
-    })
-
-    saveData()
-
-    alert('Payment saved successfully!')
-
-    render()
   })
 }
 
-// ===============================
+// ===================================
 // PENDING FEES
-// ===============================
+// ===================================
 
 function pendingFeesPage() {
   const list = pendingMembers()
@@ -715,17 +1092,11 @@ function pendingFeesPage() {
     </section>
 
     <section class="panel">
-
       <h2>Pending Fees List</h2>
-
-      <p class="muted">
-        Yahan sirf actual unpaid balance dikhaya jata hai.
-      </p>
 
       ${list.length ? `
         <div class="table-wrap">
           <table>
-
             <thead>
               <tr>
                 <th>Member</th>
@@ -745,67 +1116,48 @@ function pendingFeesPage() {
                   <td>${money(m.fee)}</td>
                   <td>${money(paidAmount(m))}</td>
                   <td><b>${money(balanceAmount(m))}</b></td>
-                  <td>
-                    <span class="badge red">${feeStatus(m)}</span>
-                  </td>
+                  <td><span class="badge red">${feeStatus(m)}</span></td>
                 </tr>
               `).join('')}
             </tbody>
-
           </table>
         </div>
       ` : '<p class="empty">Abhi kisi member ki fees pending nahi hai.</p>'}
 
-      <button class="primary" id="printPending">
-        Print Pending Fees
-      </button>
-
+      <button class="primary" id="printPending">Print Pending Fees</button>
     </section>
   `)
 
-  document.querySelector('#printPending').addEventListener(
-    'click',
-    () => window.print()
-  )
+  document.querySelector('#printPending').onclick = () => window.print()
 }
 
-// ===============================
+// ===================================
 // EXCEL EXPORT
-// ===============================
+// ===================================
 
 function exportMembersExcel() {
   const data = members.map(m => ({
     Name: m.name,
     Mobile: m.phone,
-    Plan: Number(m.fee) === 500 ? '1 Month' : '3 Months',
     TotalFees: Number(m.fee),
     PaidAmount: paidAmount(m),
     RemainingFees: balanceAmount(m),
     FeeStatus: feeStatus(m),
     JoiningDate: m.joining,
-    ExpiryDate: m.expiry,
-    MembershipStatus: m.expiry >= today() ? 'Active' : 'Expired'
+    ExpiryDate: m.expiry
   }))
 
   const worksheet = XLSX.utils.json_to_sheet(data)
-
   const workbook = XLSX.utils.book_new()
 
-  XLSX.utils.book_append_sheet(
-    workbook,
-    worksheet,
-    'Members'
-  )
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Members')
 
-  XLSX.writeFile(
-    workbook,
-    'Hamari-Gym-Members.xlsx'
-  )
+  XLSX.writeFile(workbook, 'Hamari-Gym-Members.xlsx')
 }
 
-// ===============================
-// REPORTS PAGE
-// ===============================
+// ===================================
+// REPORTS
+// ===================================
 
 function reportsPage() {
   const total = payments.reduce(
@@ -835,54 +1187,30 @@ function reportsPage() {
 
       ${paymentTable()}
 
-      <button class="primary" id="printReport">
-        Print Report
-      </button>
-
-      <button class="primary" id="exportExcel">
-        Download Excel
-      </button>
+      <button class="primary" id="printReport">Print Report</button>
+      <button class="primary" id="exportExcel">Download Excel</button>
     </section>
   `)
 
-  document.querySelector('#printReport').addEventListener(
-    'click',
-    () => window.print()
-  )
-
-  document.querySelector('#exportExcel').addEventListener(
-    'click',
-    exportMembersExcel
-  )
+  document.querySelector('#printReport').onclick = () => window.print()
+  document.querySelector('#exportExcel').onclick = exportMembersExcel
 }
 
-// ===============================
+// ===================================
 // QR REGISTRATION
-// ===============================
+// ===================================
 
 async function qrPage() {
   layout(`
     <section class="panel qr-panel">
-
       <h2>Member Registration QR Code</h2>
-
-      <p>
-        Scan this QR code to open the registration page.
-      </p>
-
-      <div id="qrBox">
-        Generating QR Code...
-      </div>
-
-      <p class="muted" id="qrMessage">
-        QR phone par tabhi chalega jab website online hosted hogi.
-      </p>
-
+      <p>Scan this QR code to open the public gym website.</p>
+      <div id="qrBox">Generating QR Code...</div>
     </section>
   `)
 
   try {
-    const url = location.origin + '/?register=1'
+    const url = location.origin
 
     const image = await QRCode.toDataURL(url, {
       width: 260,
@@ -892,200 +1220,114 @@ async function qrPage() {
     const box = document.querySelector('#qrBox')
 
     if (box) {
-      box.innerHTML = `
-        <img src="${image}" alt="Registration QR Code">
-      `
+      box.innerHTML = `<img src="${image}" alt="Gym Website QR Code">`
     }
 
   } catch (error) {
-    console.error('QR Error:', error)
+    console.error(error)
 
     const box = document.querySelector('#qrBox')
 
-    if (box) {
-      box.innerHTML =
-        'QR Code generate nahi hua. Console mein error check karein.'
-    }
+    if (box) box.textContent = 'QR Code generate nahi hua.'
   }
 }
 
-// ===============================
-// PUBLIC REGISTRATION PAGE
-// ===============================
-
-function registrationPage() {
-  app.innerHTML = `
-    <main class="register">
-
-      <div class="brand-icon">🏋️</div>
-
-      <h1>GOLD FITNESS</h1>
-
-      <h2>Member Registration</h2>
-
-      <form id="publicForm" class="form-grid">
-
-        <input name="name"
-          placeholder="Your Name"
-          required>
-
-        <input name="phone"
-          placeholder="Mobile Number"
-          required>
-
-        <select name="plan">
-          <option value="500">1 Month - ₹500</option>
-          <option value="1300">3 Months - ₹1300</option>
-        </select>
-
-        <button class="primary">
-          Submit Registration
-        </button>
-
-      </form>
-
-      <p class="muted">
-        Online database connect hone tak registration isi device par save hogi.
-      </p>
-
-    </main>
-  `
-
-  document.querySelector('#publicForm').addEventListener('submit', e => {
-    e.preventDefault()
-
-    const data = new FormData(e.target)
-
-    const fee = Number(data.get('plan'))
-    const joining = today()
-
-    members.push({
-      id: Date.now(),
-      name: data.get('name').trim(),
-      phone: data.get('phone').trim(),
-      fee,
-      joining,
-      expiry: expiryDate(fee, joining)
-    })
-
-    saveData()
-
-    alert('Registration saved on this device.')
-
-    location.href = '/'
-  })
-}
-
-// ===============================
-// SETTINGS PAGE
-// ===============================
+// ===================================
+// SETTINGS
+// ===================================
 
 function settingsPage() {
   layout(`
     <section class="panel">
-
       <h2>Gym Settings</h2>
-
       <p><b>Gym Name:</b> Hamari Gym - Gold Fitness</p>
       <p><b>1 Month Membership:</b> ₹500</p>
       <p><b>3 Months Membership:</b> ₹1,300</p>
-
     </section>
 
     <section class="panel">
-
       <h2>Backup & Data</h2>
 
-      <button class="primary" id="backup">
-        Download Backup
-      </button>
-
-      <button class="danger" id="clearData">
-        Clear All Data
-      </button>
-
+      <button class="primary" id="backup">Download Backup</button>
+      <button class="danger" id="clearData">Clear All Data</button>
     </section>
   `)
 
-  document.querySelector('#backup').addEventListener('click', () => {
+  document.querySelector('#backup').onclick = () => {
     const blob = new Blob(
       [JSON.stringify({ members, payments }, null, 2)],
       { type: 'application/json' }
     )
 
     const a = document.createElement('a')
-
     a.href = URL.createObjectURL(blob)
     a.download = 'hamari-gym-backup.json'
-
     a.click()
 
     URL.revokeObjectURL(a.href)
-  })
+  }
 
-  document.querySelector('#clearData').addEventListener('click', () => {
-    if (!confirm('Are you sure? This will delete all members and payments.')) {
+  document.querySelector('#clearData').onclick = async () => {
+    if (!confirm('Are you sure? This will delete all cloud gym data.')) {
       return
     }
+
+    const oldMembers = members
+    const oldPayments = payments
 
     members = []
     payments = []
 
-    saveData()
-    render()
-  })
+    try {
+      await saveData()
+      render()
+    } catch (error) {
+      members = oldMembers
+      payments = oldPayments
+      alert(error.message)
+    }
+  }
 }
 
-// ===============================
-// PRINT RECEIPT
-// ===============================
+// ===================================
+// RECEIPTS
+// ===================================
 
 function printReceipt(id) {
-  const p = payments.find(
-    item => Number(item.id) === Number(id)
-  )
+  const p = payments.find(item => Number(item.id) === Number(id))
 
   if (!p) return
 
   const win = window.open('', '_blank')
 
   if (!win) {
-    return alert('Please allow pop-ups to print receipts.')
+    alert('Please allow pop-ups to print receipts.')
+    return
   }
 
   win.document.write(`
     <!doctype html>
-
     <html>
       <head>
         <title>Gold Fitness Receipt</title>
-
         <style>
           body {
             font-family: Arial;
             padding: 30px;
             color: #102653;
           }
-
-          h1 {
-            color: #0755d9;
-          }
+          h1 { color: #0755d9; }
         </style>
       </head>
 
       <body>
-
         <h1>GOLD FITNESS</h1>
-
         <h2>Payment Receipt</h2>
-
         <p>Member: ${escapeHTML(p.name)}</p>
         <p>Amount: ${money(p.amount)}</p>
         <p>Date: ${escapeHTML(p.date)}</p>
         <p>Note: ${escapeHTML(p.note || '-')}</p>
-
         <p>Thank you!</p>
-
       </body>
     </html>
   `)
@@ -1094,78 +1336,107 @@ function printReceipt(id) {
   win.print()
 }
 
-// ===============================
-// MAIN RENDER FUNCTION
-// ===============================
+// ===================================
+// MAIN RENDER
+// ===================================
 
 function render() {
-
-  // Public QR Registration
-  if (location.search.includes('register=1')) {
-    registrationPage()
-    return
-  }
-
-  // Firebase Authentication Loading
   if (!authChecked) {
-    app.innerHTML = `
-      <h2 style="
-        text-align:center;
-        margin-top:100px;
-        color:gold;
-      ">
-        Loading...
-      </h2>
-    `
+    app.innerHTML = '<div class="loading-screen">Loading...</div>'
     return
   }
 
-  // User is not logged in
-  if (!currentUser) {
-    renderAuth(app)
-    return
-  }
+  // Logged-in admin dashboard
+  if (currentUser) {
+    if (!dataLoaded) {
+      app.innerHTML = '<div class="loading-screen">Loading Gym Dashboard...</div>'
+      return
+    }
 
-  // Logged-in user dashboard
-  if (page === 'Dashboard') dashboard()
-  else if (page === 'Members') membersPage()
-  else if (page === 'Payments') paymentsPage()
-  else if (page === 'Pending Fees') pendingFeesPage()
-  else if (page === 'Reports') reportsPage()
-  else if (page === 'QR Registration') qrPage()
-  else if (page === 'Settings') settingsPage()
-  else dashboard()
+    if (page === 'Dashboard') dashboard()
+    else if (page === 'Members') membersPage()
+    else if (page === 'Payments') paymentsPage()
+    else if (page === 'Pending Fees') pendingFeesPage()
+    else if (page === 'Reports') reportsPage()
+    else if (page === 'QR Registration') qrPage()
+    else if (page === 'Settings') settingsPage()
+    else dashboard()
 
-  // Receipt Buttons
-  document.querySelectorAll('[data-receipt]').forEach(button => {
-    button.addEventListener('click', () => {
-      printReceipt(button.dataset.receipt)
+    document.querySelectorAll('[data-receipt]').forEach(button => {
+      button.onclick = () => printReceipt(button.dataset.receipt)
     })
-  })
+
+    return
+  }
+
+  // Logged out: Admin Login or Public Website
+  if (location.hash === '#admin') {
+    renderAuth(app)
+  } else {
+    publicWebsite()
+  }
 }
 
-// ===============================
-// FIREBASE AUTHENTICATION LISTENER
-// ===============================
+// ===================================
+// AUTH LISTENER
+// ===================================
 
 authReady.then(() => {
-
-  onAuthStateChanged(auth, (user) => {
-
+  onAuthStateChanged(auth, async user => {
     currentUser = user
     authChecked = true
+    dataLoaded = false
 
-    render()
+    if (user) {
+      try {
+        await loadData()
 
+        page = 'Dashboard'
+        render()
+
+      } catch (error) {
+        console.error('Firestore Load Error:', error)
+
+        app.innerHTML = `
+          <section class="panel">
+            <h2>Database Connection Error</h2>
+            <p>${escapeHTML(error.message)}</p>
+            <button id="retryLoad" class="primary">Retry</button>
+          </section>
+        `
+
+        document.querySelector('#retryLoad').onclick = async () => {
+          try {
+            await loadData()
+            render()
+          } catch (e) {
+            alert(e.message)
+          }
+        }
+      }
+
+    } else {
+      members = []
+      payments = []
+      dataLoaded = false
+      render()
+    }
   })
 
-}).catch((error) => {
-
-  console.error('Firebase Error:', error)
+}).catch(error => {
+  console.error(error)
 
   app.innerHTML = `
-    <h2>Firebase Connection Error</h2>
-    <p>${escapeHTML(error.message)}</p>
+    <section class="panel">
+      <h2>Firebase Connection Error</h2>
+      <p>${escapeHTML(error.message)}</p>
+    </section>
   `
+})
 
+// Switch between public website and admin login
+window.addEventListener('hashchange', () => {
+  if (!currentUser && authChecked) {
+    render()
+  }
 })

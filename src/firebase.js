@@ -6,6 +6,8 @@ import {
   browserLocalPersistence
 } from "firebase/auth";
 
+import { getFirestore } from "firebase/firestore";
+
 const firebaseConfig = {
   apiKey: "AIzaSyDy73L0YeUuWdVxCJSAdABzlvS9wJEaIOM",
   authDomain: "hamari-gym.firebaseapp.com",
@@ -19,6 +21,8 @@ const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 
 export const auth = getAuth(firebaseApp);
+
+export const db = getFirestore(firebaseApp);
 
 export const authReady = setPersistence(
   auth,
