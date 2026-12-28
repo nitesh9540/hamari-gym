@@ -1510,3 +1510,206 @@ tr:hover td {
   font-size: 22px;
   font-weight: bold;
 }
+
+
+
+/* GOLD FITNESS REGISTRATION */
+
+.public-registration {
+  min-height: 100vh;
+  padding: 35px 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background:
+    radial-gradient(circle at top, #3b2b08 0%, transparent 45%),
+    linear-gradient(135deg, #050505, #171717, #080808);
+  font-family: Arial, sans-serif;
+}
+
+.registration-card {
+  width: 100%;
+  max-width: 470px;
+  padding: 35px;
+  border: 1px solid rgba(212, 175, 55, .45);
+  border-radius: 22px;
+  background: rgba(18, 18, 18, .97);
+  box-shadow: 0 15px 55px rgba(0, 0, 0, .65);
+  animation: registrationAppear .7s ease;
+}
+
+@keyframes registrationAppear {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.registration-logo {
+  width: 65px;
+  height: 65px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffe58a, #b8860b);
+  color: #111;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.registration-card h1 {
+  margin: 15px 0 5px;
+  text-align: center;
+  color: #e5bd50;
+  font-size: 27px;
+  letter-spacing: 3px;
+}
+
+.registration-subtitle {
+  text-align: center;
+  color: #aaa;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.registration-line {
+  width: 70px;
+  height: 3px;
+  margin: 22px auto;
+  background: #d4af37;
+}
+
+.registration-card h2 {
+  color: white;
+  font-size: 23px;
+  margin-bottom: 7px;
+}
+
+.registration-description {
+  color: #aaa;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+.registration-card form label {
+  display: block;
+  color: #e5bd50;
+  font-size: 13px;
+  margin: 16px 0 8px;
+}
+
+.registration-card input:not([type="checkbox"]),
+.registration-card select,
+.registration-card textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #444;
+  border-radius: 9px;
+  background: #242424;
+  color: white;
+  outline: none;
+  font-size: 14px;
+  transition: .3s;
+}
+
+.registration-card input:focus,
+.registration-card select:focus,
+.registration-card textarea:focus {
+  border-color: #e5bd50;
+  box-shadow: 0 0 10px rgba(212, 175, 55, .2);
+}
+
+.registration-card textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.registration-card select option {
+  background: #222;
+  color: white;
+}
+
+.registration-card .consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #ccc;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
+.consent-label input {
+  margin-top: 3px;
+  accent-color: #d4af37;
+}
+
+#registrationSubmit {
+  width: 100%;
+  margin-top: 23px;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #ffe58a, #b8860b);
+  color: #111;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: .3s;
+}
+
+#registrationSubmit:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(212, 175, 55, .3);
+}
+
+#registrationSubmit:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.success-message,
+.error-message {
+  margin-top: 17px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.success-message {
+  color: #8df5a5;
+  background: #12351d;
+}
+
+.error-message {
+  color: #ff9999;
+  background: #401919;
+}
+
+.registration-footer {
+  margin-top: 25px;
+  text-align: center;
+  color: #777;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+@media(max-width: 480px) {
+  .public-registration {
+    padding: 15px 10px;
+  }
+
+  .registration-card {
+    padding: 25px 19px;
+  }
+
+  .registration-card h1 {
+    font-size: 23px;
+  }
+}
