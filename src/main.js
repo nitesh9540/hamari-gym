@@ -1,6 +1,7 @@
 import './style.css'
 import QRCode from 'qrcode'
 import * as XLSX from 'xlsx'
+import { renderPublicRegistration } from "./public-registration.js";
 
 import { auth, authReady, db } from './firebase.js'
 import { renderAuth } from './auth.js'
@@ -1210,7 +1211,7 @@ async function qrPage() {
   `)
 
   try {
-    const url = location.origin
+    const url = location.origin + "/#register";
 
     const image = await QRCode.toDataURL(url, {
       width: 260,
@@ -1370,11 +1371,13 @@ function render() {
   }
 
   // Logged out: Admin Login or Public Website
-  if (location.hash === '#admin') {
-    renderAuth(app)
-  } else {
-    publicWebsite()
-  }
+  if (location.hash === "#register") {
+  renderPublicRegistration(app);
+} else if (location.hash === "#admin") {
+  renderAuth(app);
+} else {
+  publicWebsite();
+}
 }
 
 // ===================================
